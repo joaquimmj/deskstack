@@ -1,6 +1,4 @@
-\documentclass[10pt,a4paper]{article}
-\usepackage[T1]{fontenc}
-\usepackage{mathptmx}
+\documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{graphicx}
 \usepackage{booktabs}
@@ -10,25 +8,24 @@
 \usepackage[hidelinks]{hyperref}
 \usepackage{enumitem}
 \usepackage{caption}
-\usepackage{microtype}
+\usepackage[expansion=false]{microtype}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \usepackage[numbers,sort&compress]{natbib}
 \captionsetup{font=small,labelfont=bf}
 \setlist{itemsep=1pt,topsep=3pt}
+\emergencystretch=3em
 \graphicspath{{../analysis/output/}}
 
-\title{\textbf{Filling the Gaps: How Often Do LLM Agents Misreport\\ Figures When They Build Financial Models?}}
-\author{Joaquim Manji-Jung\\[2pt]
-\small Paris, France\\
-\small \href{https://github.com/joaquimmj/deskstack}{github.com/joaquimmj/deskstack}}
-\date{November 2026}
+\title{Filling the Gaps: How Often Do LLM Agents Misreport\\ Figures When They Build Financial Models?}
+\author{Joaquim Manji-Jung\\ Paris}
+\date{November 2026; revised December 8, 2026\\[2pt] {\small Preprint, not peer reviewed. Code and data: \url{https://github.com/joaquimmj/deskstack}}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\noindent When an LLM agent builds a financial model, every historical figure in it should come from the company's
+When an LLM agent builds a financial model, every historical figure in it should come from the company's
 filings. We measure how often it does not. In a benchmark of 300 runs, Claude Sonnet 5.5 built a discounted cash
 flow (DCF) model and a trading-comparables table for each of 50 listed companies (35 US, 15 European) under three
 conditions: with web search only (A), with tools that return figures read from SEC and ESEF filings (B), and with
@@ -465,8 +462,8 @@ and textual content in finance. In \emph{ACL}, 2021.
 
 \begin{table}[H]
 \centering
-\footnotesize
-\setlength{\tabcolsep}{4pt}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{llll@{\hspace{14pt}}llll}
 \toprule
 Company & Reg. & Sector & A & Company & Reg. & Sector & A \\
@@ -508,7 +505,7 @@ DCF (blank: none). Arms B and C wrote none. $^{\ast}$Pilot companies.}
 
 \begin{table}[H]
 \centering
-\footnotesize
+\scriptsize
 \begin{tabular}{llrrrrrrrr}
 \toprule
 Task & Arm & Valid & Checked & Other line & Other def. & Not verif. & Unsourced & Majors & Spend \\
