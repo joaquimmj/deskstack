@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -16,6 +17,7 @@ sys.path.insert(0, str(ROOT / "checker"))
 sys.path.insert(0, str(Path(__file__).parent))
 
 from deskstack_check.cli import main  # noqa: E402
+from deskstack_check.rules import RULE_INFO, RULE_SEVERITY  # noqa: E402
 from demo_models import build_demo  # noqa: E402
 
 TYPO = ROOT / "examples" / "apple-dcf-typo"
@@ -181,3 +183,26 @@ def test_a_connector_error_that_is_not_an_object_is_still_reported(capsys, monke
     monkeypatch.setattr(cli.urllib.request, "urlopen", lambda req, timeout=60: R())
     with pytest.raises(cli.ConnectorError, match="boom"):
         cli._post("http://x/mcp", {})
+
+
+def test_rules_lists_every_rule_with_severity_category_and_fix(capsys):
+    assert main(["rules"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split()[0] for line in lines] == list(RULE_INFO)
+    for line, (rule, (category, fix)) in zip(lines, RULE_INFO.items()):
+        _, severity, cat, shown_fix = re.split(r"\s{2,}", line, maxsplit=3)
+        assert (severity, cat, shown_fix) == (RULE_SEVERITY[rule], category, fix)
+
+
+def test_rules_takes_no_other_arguments(capsys):
+    assert main(["rules", "--json"]) == 2
+    assert "no other arguments" in capsys.readouterr().err
+
+
+def test_listed_severities_match_the_readme_and_the_code():
+    readme = (ROOT / "checker" / "README.md").read_text(encoding="utf-8")
+    table = dict(re.findall(r"^\| (DS\d{3}) \| ([a-z /]+?) \|", readme, re.M))
+    assert {r: s for r, s in RULE_SEVERITY.items() if r != "DS000"} == table
+    code = (ROOT / "checker" / "deskstack_check" / "rules.py").read_text(encoding="utf-8")
+    for rule, severity in re.findall(r'Finding\("(DS\d{3})", "(\w+)"', code):
+        assert severity in RULE_SEVERITY[rule].split(" / "), rule
