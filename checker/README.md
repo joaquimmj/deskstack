@@ -41,6 +41,8 @@ deskstack-check signoff model.xlsx --tieout t.json --review r.json --compliance 
 The plugin's skills run vendored copies of this package (`python3 plugins/sync_vendor.py` refreshes them; a test
 fails when they are stale).
 
+`deskstack-check rules` prints this list with each rule's category and suggested fix.
+
 | Rule | Severity | Check |
 |---|---|---|
 | DS001 | major | Hardcoded number inside a formula (`=B5*1.05`) |

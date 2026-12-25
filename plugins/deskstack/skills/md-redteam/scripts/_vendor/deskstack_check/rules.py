@@ -61,6 +61,15 @@ RULE_INFO = {
     "DS021": ("Percent units", "Type the rate as a decimal (0.05 for 5%), like the model's other rates, or divide it by 100 where it is used."),
 }
 
+# The severities a rule can report, as in the table in checker/README.md.
+RULE_SEVERITY = {
+    "DS000": "info", "DS001": "major", "DS002": "major", "DS003": "minor", "DS004": "major",
+    "DS005": "blocker", "DS006": "blocker", "DS007": "blocker / major", "DS008": "blocker", "DS009": "major",
+    "DS010": "major", "DS011": "major", "DS012": "major", "DS013": "major", "DS014": "major",
+    "DS015": "major / minor", "DS016": "major / minor", "DS017": "minor", "DS018": "major",
+    "DS019": "major / minor", "DS020": "minor", "DS021": "major",
+}
+
 # Numbers that are fine inside formulas: 0/1/-1, percentages base, periods per year, days.
 ALLOWED_LITERALS = {0.0, 1.0, -1.0, 2.0, 100.0, 12.0, 4.0, 365.0, 360.0, 1000.0, 1000000.0, 0.5}
 NUMBER_IN_FORMULA = re.compile(r"(?<![A-Za-z0-9_.$!:\]])(\d+(?:\.\d+)?)(?![A-Za-z0-9_(!:\[])")
