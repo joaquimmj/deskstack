@@ -3,6 +3,7 @@
   deskstack-check model.xlsx [more.xlsx ...]      offline model checks, readable report
   deskstack-check model.xlsx --verify             also tie every typed figure to the filings (deskstack connector)
   deskstack-check model.xlsx --markdown | --json  other formats
+  deskstack-check rules                           list the rules: id, severity, category and suggested fix
 
 Options:
   --verify             call verify_value on the deskstack connector (sends the typed figures, with their line, period and cell)
@@ -25,7 +26,7 @@ import urllib.error
 import urllib.request
 
 from . import __version__, check, to_markdown
-from .rules import RULE_INFO, SEVERITY_ORDER
+from .rules import RULE_INFO, RULE_SEVERITY, SEVERITY_ORDER
 
 PUBLIC_CONNECTOR = "https://deskstack.deskstack-server.workers.dev/mcp"
 LEVELS = ("blocker", "major", "minor", "never")
@@ -158,6 +159,13 @@ def fails(rep: dict, tie: dict | None, level: str) -> bool:
 
 # ---- entry point ----------------------------------------------------------------------------
 
+def rules_text() -> str:
+    sev_width = max(len(sev) for sev in RULE_SEVERITY.values())
+    cat_width = max(len(category) for category, _ in RULE_INFO.values())
+    return "\n".join(f"{rule}  {RULE_SEVERITY[rule]:<{sev_width}}  {category:<{cat_width}}  {fix}"
+                     for rule, (category, fix) in RULE_INFO.items())
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     from .__main__ import COMMANDS, main as tools_main
@@ -173,6 +181,12 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if argv else 2
     if "--version" in argv:
         print(f"deskstack-check {__version__}")
+        return 0
+    if argv[0] == "rules":
+        if len(argv) > 1:
+            print("Error: rules takes no other arguments.", file=sys.stderr)
+            return 2
+        print(rules_text())
         return 0
     files, opts, flags = [], {}, set()
     i = 0
