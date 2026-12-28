@@ -542,6 +542,12 @@ function registerTools({ repo, rates, fx }: Deps, guarded: (run: () => Promise<T
       }),
   );
 
+  const ageHours = (builtAt: string): number | null => {
+    const builtMs = Date.parse(builtAt);
+    if (!Number.isFinite(builtMs)) return null;
+    return Math.round((Math.max(0, Date.now() - builtMs) / 3_600_000) * 10) / 10;
+  };
+
   server.registerTool(
     "data_status",
     {
@@ -582,7 +588,13 @@ function registerTools({ repo, rates, fx }: Deps, guarded: (run: () => Promise<T
             prices: "not provided: use a price the user gives or one you find and cite",
           },
           snapshot: m
-            ? { built_at: m.built_at, companies: m.companies, records: m.records, source: m.source }
+            ? {
+                built_at: m.built_at,
+                age_hours: ageHours(m.built_at),
+                companies: m.companies,
+                records: m.records,
+                source: m.source,
+              }
             : { built_at: null, note: "no snapshot deployed; every request is fetched live from SEC" },
           limits:
             "Free shared service with a daily capacity and a per-IP rate limit. Heavy users can deploy their own copy.",
