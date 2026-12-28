@@ -307,7 +307,30 @@ describe("snapshot path", () => {
   it("data_status reports the snapshot", async () => {
     const r = await call(baseEnv({ ASSETS: fixtureAssets(["AAPL"]) }), "data_status");
     expect(r.json.snapshot.built_at).toBe("2026-11-08T03:00:00Z");
+    expect(r.json.snapshot.age_hours).toBe(9);
     expect(r.json.self_host).toContain("SELF_HOSTING");
+  });
+
+  it("data_status computes snapshot.age_hours at call time and returns null for an invalid built_at", async () => {
+    const env = baseEnv({ ASSETS: fixtureAssets(["AAPL"]) });
+    vi.setSystemTime(new Date("2026-11-09T09:30:00Z"));
+    const later = await call(env, "data_status");
+    expect(later.json.snapshot.age_hours).toBe(30.5);
+
+    resetMemos();
+    const badAssets = {
+      fetch: async (input: RequestInfo | URL) => {
+        const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+        if (url.pathname === "/v1/manifest.json") {
+          return new Response(JSON.stringify({ schema: 1, built_at: "not-a-date", companies: 1, records: 1, source: "fixtures" }), {
+            headers: { "content-type": "application/json" },
+          });
+        }
+        return fixtureAssets(["AAPL"]).fetch(url.toString());
+      },
+    };
+    const invalid = await call(baseEnv({ ASSETS: badAssets }), "data_status");
+    expect(invalid.json.snapshot.age_hours).toBeNull();
   });
 });
 
