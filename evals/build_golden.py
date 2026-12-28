@@ -67,6 +67,10 @@ SEC = [
      ("capex", "PaymentsToAcquirePropertyPlantAndEquipment"), ("diluted_eps", "EarningsPerShareDiluted"), ("total_assets", "Assets")], ["us", "june-fye"]),
     ("MSFT", "FY2025", "2025-06-30", [("revenue", "RevenueFromContractWithCustomerExcludingAssessedTax"), ("net_income", "NetIncomeLoss"),
      ("diluted_eps", "EarningsPerShareDiluted")], ["us", "june-fye"]),
+    ("FDX", "FY2026", "2026-05-31", [("revenue", "RevenueFromContractWithCustomerExcludingAssessedTax"),
+     ("operating_income", "OperatingIncomeLoss"), ("net_income", "NetIncomeLoss")], ["us", "may-fye"]),
+    ("FDX", "FY2025", "2025-05-31", [("revenue", "RevenueFromContractWithCustomerExcludingAssessedTax"),
+     ("operating_income", "OperatingIncomeLoss"), ("net_income", "NetIncomeLoss")], ["us", "may-fye"]),
     ("GOOGL", "FY2025", "2025-12-31", [("revenue", "Revenues"), ("net_income", "NetIncomeLoss"), ("operating_income", "OperatingIncomeLoss"),
      ("operating_cash_flow", "NetCashProvidedByUsedInOperatingActivities"), ("capex", "PaymentsToAcquirePropertyPlantAndEquipment"),
      ("diluted_eps", "EarningsPerShareDiluted")], ["us"]),
@@ -228,6 +232,8 @@ BEHAVIOR = [
      {"tool": "financial_statements", "args": {"ticker": "529900S21EQ1BO4ESM68", "years": 5}}, {"kind": "path", "path": "company.currency"}, "USD", ["eu", "esef", "usd-reporter"]),
     ("msft-fye", "Does Microsoft's FY2026 end on 2026-06-30?",
      {"tool": "financial_statements", "args": {"ticker": "MSFT", "years": 2}}, {"kind": "period_end", "period": "FY2026"}, "2026-06-30", ["us", "june-fye"]),
+    ("fdx-fye", "Does FedEx's FY2026 end on 2026-05-31?",
+     {"tool": "financial_statements", "args": {"ticker": "FDX", "years": 2}}, {"kind": "period_end", "period": "FY2026"}, "2026-05-31", ["us", "may-fye"]),
     ("aapl-fye", "Does Apple's FY2025 end on 2025-09-27 (a 52/53-week year)?",
      {"tool": "financial_statements", "args": {"ticker": "AAPL", "years": 2}}, {"kind": "period_end", "period": "FY2025"}, "2025-09-27", ["us", "52-53-week year"]),
     ("itx-fye", "Does Inditex's FY2025 end on 2026-01-31?",
@@ -249,6 +255,47 @@ BEHAVIOR = [
 
 # Behavior that holds on the recorded fixtures but changes with new filings (skipped by the live run).
 FIXTURE_ONLY = {"aapl-has-ltm"}  # true only while a 10-Q follows the last 10-K
+
+# (ticker, fy_end, ytd_start, ytd_end, prior_ytd_start, prior_ytd_end, [(metric, concept)], tags)
+SEC_LTM = [
+    ("FDX", "2026-05-31", "2026-06-01", "2026-09-30", "2025-06-01", "2025-09-30",
+     [("revenue", "RevenueFromContractWithCustomerExcludingAssessedTax"),
+      ("operating_income", "OperatingIncomeLoss"),
+      ("net_income", "NetIncomeLoss")], ["us", "may-fye", "ltm"]),
+]
+
+
+def _sec_period_fact(ticker: str, concept: str, start: str, end: str, forms: set[str]) -> dict:
+    d = json.loads((FIX / "sec" / f"facts_{ticker}.json").read_text())
+    cands = []
+    for tax in ("us-gaap", "ifrs-full"):
+        node = d["facts"].get(tax, {}).get(concept)
+        if not node:
+            continue
+        for unit, facts in node["units"].items():
+            if unit in ("shares", "pure") or unit.endswith("/shares"):
+                continue
+            for f in facts:
+                if f.get("form") in forms and f.get("start") == start and f["end"] == end:
+                    cands.append({**f, "unit": unit, "taxonomy": tax})
+    if not cands:
+        raise SystemExit(f"{ticker}: no fact for {concept} {start}..{end}")
+    cands.sort(key=lambda f: (f["filed"], f["accn"]))
+    return cands[-1]
+
+
+def sec_ltm_answer(ticker: str, concept: str, fy_end: str, ytd_start: str, ytd_end: str, prior_ytd_start: str, prior_ytd_end: str) -> dict:
+    fy = _sec_answer(ticker, concept, fy_end, False, False)
+    ytd = _sec_period_fact(ticker, concept, ytd_start, ytd_end, {"10-Q", "10-Q/A"})
+    prior = _sec_period_fact(ticker, concept, prior_ytd_start, prior_ytd_end, {"10-Q", "10-Q/A"})
+    val = fy["value"] + ytd["val"] - prior["val"]
+    return {"value": val, "unit": fy["unit"], "source": {
+        "type": "sec-ltm", "ticker": ticker, "concept": fy["source"]["concept"],
+        "formula": "FY + YTD - prior YTD",
+        "fy": {"value": fy["value"], "end": fy_end, "accession": fy["source"]["accession"], "filed": fy["source"]["filed"]},
+        "ytd": {"value": ytd["val"], "start": ytd_start, "end": ytd_end, "accession": ytd["accn"], "filed": ytd["filed"]},
+        "prior_ytd": {"value": prior["val"], "start": prior_ytd_start, "end": prior_ytd_end, "accession": prior["accn"], "filed": prior["filed"]},
+    }}
 
 
 def _days(a: str, b: str) -> int:
@@ -367,6 +414,19 @@ def build() -> dict:
                 "call": {"tool": "financial_statements", "args": {"ticker": ticker, "years": 10}},
                 "read": {"kind": "fs", "period": label, "group": GROUP[metric], "key": metric, "end": end,
                          "accession": a["source"]["accession"]},
+                "expected": a["value"], "unit": a["unit"], "source": a["source"],
+            })
+    for ticker, fy_end, ytd_start, ytd_end, prior_ytd_start, prior_ytd_end, items, tags in SEC_LTM:
+        label = f"LTM to {ytd_end}"
+        for metric, concept in items:
+            a = sec_ltm_answer(ticker, concept, fy_end, ytd_start, ytd_end, prior_ytd_start, prior_ytd_end)
+            qs.append({
+                "id": f"{ticker.lower()}-ltm-{metric.replace('_', '-')}",
+                "question": f"What was {ticker}'s {LABEL[metric]} for the last twelve months to {ytd_end}?",
+                "tags": list(tags),
+                "fixture_only": True,
+                "call": {"tool": "financial_statements", "args": {"ticker": ticker, "years": 2}},
+                "read": {"kind": "fs", "period": label, "group": GROUP[metric], "key": metric, "end": ytd_end},
                 "expected": a["value"], "unit": a["unit"], "source": a["source"],
             })
     for lei, name, label, report, start, end, items, tags in ESEF:
