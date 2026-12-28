@@ -15,7 +15,7 @@ import { baseEnv, call, fixtureAssets } from "./mcp-harness";
 
 const golden = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "evals", "golden.json"), "utf8")) as { questions: GoldenQuestion[] };
 const KNOWN_MISSES: Record<string, string> = {};
-const SEC = ["AAPL", "MSFT", "GOOGL", "KO", "CAT", "JPM", "SAP", "TM", "UL"];
+const SEC = ["AAPL", "MSFT", "FDX", "GOOGL", "KO", "CAT", "JPM", "SAP", "TM", "UL"];
 
 // Stars brief lot 2 bis: one issuer per further country, from recorded reports (test/fixtures/esef/issuers.json).
 type FixtureIssuer = { lei: string; name: string; country: string; currency: string; fye: string; filings: { id: string; published: string }[] };

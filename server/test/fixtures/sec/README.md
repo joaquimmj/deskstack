@@ -7,3 +7,6 @@ THIRD_PARTY_NOTICES.md. Yahoo chart fixtures from that repo are deliberately not
 costs and expenses, debt maturities, IFRS EPS fallbacks, among others) were added from SEC's companyfacts, only for
 filings already in each file (same accession numbers) and periods ending on or after 2021-01-01. Facts already here
 were left as they were.
+
+2026-12-28: added FedEx (`FDX`, CIK 0001048911, fiscal year-end May 31) from SEC EDGAR `submissions` and
+`companyfacts`, trimmed to the existing fixture concept set and periods ending on or after 2021-01-01.
